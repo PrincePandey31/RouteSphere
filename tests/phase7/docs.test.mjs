@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
+const read=p=>JSON.parse(fs.readFileSync(new URL('../../'+p,import.meta.url),'utf8'));
+test('OpenAPI documents sandbox constraints and bearer authentication',()=>{const d=read('docs/api/phase7-openapi.json');assert.equal(d.openapi,'3.0.3');assert.equal(d.components.securitySchemes.bearerAuth.scheme,'bearer');assert.equal(d.paths['/api/v1/integrations/preview'].post.requestBody.content['application/json'].schema.additionalProperties,false);});
+test('Postman template includes no stored password or token',()=>{const d=read('docs/api/phase7.postman_collection.json');for(const k of ['password','accessToken'])assert.equal(d.variable.find(v=>v.key===k).value,'');assert(d.item.some(i=>i.name==='Sandbox outage'));});

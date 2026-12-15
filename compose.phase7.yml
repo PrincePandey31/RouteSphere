@@ -1,0 +1,120 @@
+name: routesphere-phase7
+x-node: &node
+  image: routesphere-phase7-node:local
+  build:
+    context: .
+    dockerfile: infrastructure/docker/node.Dockerfile
+  restart: unless-stopped
+x-python: &python
+  image: routesphere-phase7-python:local
+  build:
+    context: .
+    dockerfile: infrastructure/docker/python.Dockerfile
+  restart: unless-stopped
+  healthcheck:
+    test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready',timeout=3)"]
+    interval: 10s
+    timeout: 5s
+    retries: 12
+x-db-env: &db-env
+  DATABASE_URL: postgresql://routesphere:${RS7_DB_PASSWORD:?required}@postgres:5432/routesphere
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: routesphere
+      POSTGRES_DB: routesphere
+      POSTGRES_PASSWORD: ${RS7_DB_PASSWORD:?required}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD, pg_isready, -U, routesphere, -d, routesphere]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: [redis-server, --appendonly, 'yes']
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  migrate:
+    <<: *node
+    restart: 'no'
+    environment: *db-env
+    command: [sh, /app/migrate.sh]
+    volumes: [demodata:/app/.local]
+    depends_on:
+      postgres: {condition: service_healthy}
+  route:
+    <<: *python
+    command: [python, -m, uvicorn, 'app:app', --app-dir, services/route-service, --host, 0.0.0.0, --port, '8000']
+  tracking:
+    <<: *python
+    command: [python, -m, uvicorn, 'app:app', --app-dir, services/tracking-service, --host, 0.0.0.0, --port, '8000']
+  ai:
+    <<: *python
+    environment:
+      AI_ENABLED: 'true'
+      AI_PROVIDER: extractive
+      AI_INTERNAL_TOKEN: ${RS7_AI_TOKEN:?required}
+    command: [python, -m, uvicorn, 'app:app', --app-dir, services/ai-service, --host, 0.0.0.0, --port, '8000']
+  sandbox:
+    <<: *python
+    command: [python, -m, uvicorn, 'routesphere_common.sandbox:app', --host, 0.0.0.0, --port, '8000']
+  api:
+    <<: *node
+    environment:
+      <<: *db-env
+      REDIS_URL: redis://redis:6379
+      API_PORT: '5075'
+      API_HOST: 0.0.0.0
+      AUTH_JWT_SECRET: ${RS7_JWT_SECRET:?required}
+      ROUTE_SERVICE_URL: http://route:8000
+      TRACKING_SERVICE_URL: http://tracking:8000
+      AI_SERVICE_URL: http://ai:8000
+      AI_ENABLED: 'true'
+      AI_INTERNAL_TOKEN: ${RS7_AI_TOKEN:?required}
+      SANDBOX_URL: http://sandbox:8000
+    command: [node, apps/backend/dist/server.js]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      route: {condition: service_healthy}
+      tracking: {condition: service_healthy}
+      ai: {condition: service_healthy}
+      sandbox: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:5075/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    ports: ['127.0.0.1:${RS7_API_PORT:-5097}:5075']
+  worker:
+    <<: *node
+    environment: *db-env
+    command: [node, --import, tsx, apps/backend/scripts/dispatch-worker.ts]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+  web:
+    <<: *node
+    environment:
+      ROUTESPHERE_API_URL: http://api:5075
+      ROUTESPHERE_WEB_ORIGINS: "http://127.0.0.1:${RS7_WEB_PORT:-3097},http://localhost:${RS7_WEB_PORT:-3097}"
+    command: [npm, exec, --offline, --workspace, '@routesphere/frontend', --, next, start, -H, 0.0.0.0, -p, '3075']
+    depends_on:
+      api: {condition: service_healthy}
+    ports: ['127.0.0.1:${RS7_WEB_PORT:-3097}:3075']
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3075/login').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+volumes:
+  pgdata:
+  redisdata:
+  demodata:

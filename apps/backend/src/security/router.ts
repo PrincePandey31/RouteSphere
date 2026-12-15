@@ -8,6 +8,7 @@ import { shipmentScope, mayReadGps, type Role } from './scope.js';
 import { operationsRouter } from '../operations/router.js';
 import { trackingRouter } from '../tracking/router.js';
 import { aiRouter } from '../ai/router.js';
+import { integrationRouter } from '../integrations/router.js';
 type Principal = { id:string; organization_id:string; email:string; display_name:string; role:Role; sid:string };
 const loginSchema = z.object({organization:z.string().regex(/^[a-z0-9-]{2,50}$/),email:z.string().email().max(254),password:z.string().min(1).max(128)}).strict();
 const refreshSchema = z.object({refreshToken:z.string().regex(/^[A-Za-z0-9_-]{43}$/)}).strict();
@@ -70,5 +71,6 @@ export function securityRouter(pool:Pool,redis:Redis,key:string) {
   router.use('/ops', auth, operationsRouter(pool));
   router.use('/tracking', auth, trackingRouter(pool));
   router.use('/ai', auth, aiRouter(pool,redis));
+  router.use('/integrations', auth, integrationRouter());
   return router;
 }
