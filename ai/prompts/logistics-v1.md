@@ -1,0 +1,2 @@
+# logistics-v1
+Owner: RouteSphere maintainer. Input: minimized status enums, overdue booleans, deterministic intent. Output: exactly one of REVIEW_DELAY, CHECK_ASSIGNMENT, MONITOR, NO_ACTION in a JSON recommendation property. Model cannot call tools or receive raw questions, GPS, UUIDs, secrets or customer data. Reject inconsistent recommendations; use deterministic evidence rendering. Rollback: configure extractive mode. Version changes require tests and PR review.
