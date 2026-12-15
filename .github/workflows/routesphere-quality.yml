@@ -49,7 +49,9 @@ jobs:
           docker compose --env-file .env.phase7 -f compose.phase7.yml run --rm --no-deps -T migrate cat /app/.local/phase2-demo.json > .local/phase7-demo.json
       - run: node scripts/verify-phase7.mjs
       - run: npm install --prefix tests/browser --no-package-lock --no-audit
-      - run: node tests/browser/node_modules/playwright/cli.js install --with-deps chromium
-      - run: node tests/browser/smoke.mjs
+      - run: google-chrome --version
+      - run: RS7_BROWSER=chrome node tests/browser/smoke.mjs
       - if: always()
         run: docker compose --env-file .env.phase7 -f compose.phase7.yml down
+
+
