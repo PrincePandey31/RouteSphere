@@ -32,7 +32,7 @@ const app = createApp({
   tracking: () => httpReady(env.TRACKING_SERVICE_URL),
   ai: () => httpReady(env.AI_SERVICE_URL),
 }, securityRouter(pool, redis, env.AUTH_JWT_SECRET));
-const server = app.listen(env.API_PORT, '127.0.0.1', () => console.info(`RouteSphere API listening on ${env.API_PORT}`));
+const server = app.listen(env.API_PORT, process.env.API_HOST || '127.0.0.1', () => console.info(`RouteSphere API listening on ${env.API_PORT}`));
 let stopping = false;
 function shutdown() {
   if (stopping) return;

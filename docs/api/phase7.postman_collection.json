@@ -1,0 +1,133 @@
+{
+  "info": {
+    "name": "RouteSphere Phase 7",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:5097"
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Readiness",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/ready",
+        "header": []
+      }
+    },
+    {
+      "name": "Login",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"organization\": \"routesphere-demo\", \"email\": \"admin@routesphere-demo.example\", \"password\": \"{{password}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) pm.collectionVariables.set('accessToken', pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shipments",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/shipments",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AI ask",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/ai/ask",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"question\": \"Which shipments are overdue?\"}"
+        }
+      }
+    },
+    {
+      "name": "Sandbox geocode",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/integrations/preview",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"operation\": \"geocode\", \"value\": \"Indore\"}"
+        }
+      }
+    },
+    {
+      "name": "Sandbox outage",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/integrations/preview",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"operation\": \"notification\", \"value\": \"RS-TEST\", \"simulate\": \"outage\"}"
+        }
+      }
+    }
+  ]
+}

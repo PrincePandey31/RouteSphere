@@ -1,0 +1,55 @@
+name: RouteSphere quality gates
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --include=optional
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q --junitxml=python-results.xml
+      - run: node --test tests/phase7/docs.test.mjs
+      - run: npm audit --audit-level=high
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: python-results
+          path: python-results.xml
+          if-no-files-found: ignore
+  integration:
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/init-phase7-env.mjs
+      - run: docker compose --env-file .env.phase7 -f compose.phase7.yml build
+      - run: docker compose --env-file .env.phase7 -f compose.phase7.yml up -d --wait --wait-timeout 240
+      - run: |
+          mkdir -p .local
+          docker compose --env-file .env.phase7 -f compose.phase7.yml run --rm --no-deps -T migrate cat /app/.local/phase2-demo.json > .local/phase7-demo.json
+      - run: node scripts/verify-phase7.mjs
+      - run: npm install --prefix tests/browser --no-package-lock --no-audit
+      - run: node tests/browser/node_modules/playwright/cli.js install --with-deps chromium
+      - run: node tests/browser/smoke.mjs
+      - if: always()
+        run: docker compose --env-file .env.phase7 -f compose.phase7.yml down
