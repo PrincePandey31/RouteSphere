@@ -4,10 +4,12 @@ import pg from 'pg';
 import { Redis } from 'ioredis';
 import { z } from 'zod';
 import { createApp } from './app.js';
+import { securityRouter } from './security/router.js';
 
 dotenv.config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)) });
 const parsed = z.object({
   DATABASE_URL: z.string().url(), REDIS_URL: z.string().url(),
+  AUTH_JWT_SECRET: z.string().min(64),
   API_PORT: z.coerce.number().int().min(1).max(65535).default(5075),
   ROUTE_SERVICE_URL: z.string().url().default('http://127.0.0.1:8171'),
   TRACKING_SERVICE_URL: z.string().url().default('http://127.0.0.1:8172'),
@@ -29,7 +31,7 @@ const app = createApp({
   route: () => httpReady(env.ROUTE_SERVICE_URL),
   tracking: () => httpReady(env.TRACKING_SERVICE_URL),
   ai: () => httpReady(env.AI_SERVICE_URL),
-});
+}, securityRouter(pool, redis, env.AUTH_JWT_SECRET));
 const server = app.listen(env.API_PORT, '127.0.0.1', () => console.info(`RouteSphere API listening on ${env.API_PORT}`));
 let stopping = false;
 function shutdown() {
