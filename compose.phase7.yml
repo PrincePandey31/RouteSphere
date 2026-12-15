@@ -104,6 +104,7 @@ services:
     <<: *node
     environment:
       ROUTESPHERE_API_URL: http://api:5075
+      ROUTESPHERE_WEB_ORIGINS: "http://127.0.0.1:${RS7_WEB_PORT:-3097},http://localhost:${RS7_WEB_PORT:-3097}"
     command: [npm, exec, --offline, --workspace, '@routesphere/frontend', --, next, start, -H, 0.0.0.0, -p, '3075']
     depends_on:
       api: {condition: service_healthy}
