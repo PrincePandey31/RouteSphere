@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { checkPassword, hashToken, newRefresh, issueAccess, verifyAccess, type Claims } from './crypto.js';
 import { shipmentScope, mayReadGps, type Role } from './scope.js';
 import { operationsRouter } from '../operations/router.js';
+import { trackingRouter } from '../tracking/router.js';
 type Principal = { id:string; organization_id:string; email:string; display_name:string; role:Role; sid:string };
 const loginSchema = z.object({organization:z.string().regex(/^[a-z0-9-]{2,50}$/),email:z.string().email().max(254),password:z.string().min(1).max(128)}).strict();
 const refreshSchema = z.object({refreshToken:z.string().regex(/^[A-Za-z0-9_-]{43}$/)}).strict();
@@ -66,5 +67,6 @@ export function securityRouter(pool:Pool,redis:Redis,key:string) {
   });
   router.get('/admin/audit',auth,async(_req,res)=>{const p=res.locals.principal as Principal;if(p.role!=='FLEET_ADMIN')return fail(res,403,'FORBIDDEN');const q=await pool.query('SELECT action,actor_id,request_id,created_at FROM audit_events WHERE organization_id=$1 ORDER BY created_at DESC,id DESC LIMIT 50',[p.organization_id]);res.json({items:q.rows});});
   router.use('/ops', auth, operationsRouter(pool));
+  router.use('/tracking', auth, trackingRouter(pool));
   return router;
 }
