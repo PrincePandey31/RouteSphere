@@ -1,0 +1,5 @@
+import { SERVICE_NAMES, type PlatformStatus } from '@routesphere/contracts';
+const labels = { postgres:'PostgreSQL', redis:'Redis', route:'Route service', tracking:'Tracking service', ai:'AI service' };
+export function StatusPanel({data}:{data:PlatformStatus}) {
+  return <section aria-label="Service status" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">System status</h2><span role="status" className={data.status === 'ready' ? 'font-semibold text-teal-800' : 'font-semibold text-amber-800'}>{data.status === 'ready' ? 'All dependencies ready' : 'Degraded'}</span></div><div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{SERVICE_NAMES.map(name => <div key={name} className="rounded-lg bg-slate-50 p-4"><p className="font-semibold">{labels[name]}</p><p className={data.checks[name] === 'up' ? 'text-teal-800' : 'text-red-800'}>{data.checks[name] === 'up' ? 'Online' : 'Offline'}</p></div>)}</div><p className="mt-5 text-sm text-slate-600">AI inference disabled. The AI service currently exposes health endpoints only.</p></section>;
+}
