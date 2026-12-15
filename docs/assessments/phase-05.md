@@ -1,0 +1,5 @@
+# Phase 5 assessment evidence
+
+Assessment 01 logistics frontend (core, AI extension later). After installing, run setup-phase5.ps1, test-phase5.ps1, start-phase1.ps1, start-worker-phase4.ps1, verify-phase5.ps1. Also rerun verify-phase4.ps1: earlier delay job check was unresolved.
+
+Browser checklist (record actual screenshots/results, never credentials): sign in with each of five demo roles; create a synthetic shipment as dispatcher; assign vehicle and driver; receive and load as warehouse; start delivery and submit receipt as driver; verify customer sees delivered status and proof, not fleet GPS. As admin register an available vehicle, open/close maintenance; simulate GPS and refresh tracking; calculate ETA; create advisory route with all active shipments; set a deadline and observe alert with worker running. Check narrow-screen layout, keyboard focus, invalid fields, API error and session refresh/sign-out. Do not claim browser execution from HTTP checks. Automated browser suite and AI extension remain later work.
